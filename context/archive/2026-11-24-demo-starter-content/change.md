@@ -1,9 +1,10 @@
 ---
 change_id: demo-starter-content
 title: More starter recipes and a seeded demo account
-status: implemented
+status: archived
 created: 2026-11-24
 updated: 2026-11-24
+archived_at: 2026-11-24T20:29:45Z
 ---
 
 ## Notes
