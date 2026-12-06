@@ -8,7 +8,7 @@ Product requirements: [`context/foundation/prd.md`](context/foundation/prd.md). 
 
 https://mixing-cookbook.mcglowack.workers.dev
 
-Sign up with a real email address and a password (hosted Supabase rejects some test domains such as example.com). Email confirmation is off, so you can use the app right after sign-up.
+Sign up with a real email address and a password (hosted Supabase rejects some test domains such as example.com). Email confirmation is off, so you can sign in right after sign-up.
 
 ## Features
 
@@ -18,7 +18,7 @@ Sign up with a real email address and a password (hosted Supabase rejects some t
 - Create and edit tracks with a stage: Aranż, Miks, or Master.
 - Open a recipe card inside a Miks track: a step checklist, a settings screenshot, and a suggested tool. The tool is your favorite matching plugin, another matching plugin, or the native tool of your DAW.
 - Mark steps as done and choose a different tool. Progress is saved per track.
-- Write your own recipes with an uploaded or pasted screenshot, and search recipes by intent.
+- Write your own recipes with an uploaded or pasted screenshot, and search recipes by intent or filter them by plugin type.
 - Copy a recipe checklist as Markdown.
 - Add listening notes to a track, insert a note template, and filter all notes by reference equipment.
 
@@ -55,7 +55,7 @@ Migrations in `supabase/migrations/` apply on `supabase start`. After pulling a 
 - `npm run dev`: start the development server on the workerd runtime
 - `npm run build`, `npm run preview`: build and preview production output
 - `npm run lint`, `npx astro check`: lint and type check
-- `npm test`: run Vitest integration tests (needs local Supabase)
+- `npm test`: run the Vitest unit and integration tests (integration tests need local Supabase)
 - `npm run smoke`: run the HTTP smoke test against a running server (`BASE_URL`, default `http://localhost:4321`)
 - `npm run seed:demo`: replace the demo account's data with a fixed set; see Demo account below
 
@@ -67,9 +67,9 @@ src/components/   Astro and React components
 src/lib/          services and Supabase client
 src/middleware.ts session lookup and PROTECTED_ROUTES
 supabase/         config and SQL migrations with RLS
-tests/            Vitest integration tests
+tests/            Vitest unit and integration tests
 scripts/          smoke test and demo seed
-context/          PRD, roadmap, test plan, plans, and reviews for each change
+context/          PRD, roadmap, test plan, and a plan for each change
 ```
 
 ## Builder requirements
@@ -79,12 +79,12 @@ Where each requirement of the builder submission is met.
 | Requirement       | Where                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Access control    | Supabase sign-in: `src/pages/api/auth/signin.ts`, `src/pages/api/auth/signup.ts`, `src/pages/auth/`. `PROTECTED_ROUTES` in `src/middleware.ts` redirects `/dashboard`, `/plugins`, `/tracks`, `/notes`, and `/recipes` to sign-in. Row-level security on every table: `supabase/migrations/`. Tests: `tests/isolation-access-http.test.ts`, `tests/isolation-probes-rls.test.ts`, and `tests/*-rls.test.ts`.                                                                                                                                                                                                                                                                               |
-| CRUD              | Full CRUD (create, list, update, delete): plugins, `src/pages/api/plugins/index.ts`, `src/pages/api/plugins/[id].ts`, page `/plugins`. Tracks: `src/pages/api/tracks/index.ts`, `src/pages/api/tracks/[id].ts`, pages `/tracks` and `/tracks/[id]`. Recipes (create, read, delete; no edit): create in `src/pages/recipes/new.astro`, delete in `src/pages/api/recipes/[id].ts`. Listening notes (create, read, delete): create on the track page `src/pages/tracks/[id].astro`, delete in `src/pages/api/tracks/[id]/notes/[noteId].ts`.                                                                                                                                                  |
+| CRUD              | Full CRUD (create, list, update, delete): plugins, `src/pages/api/plugins/index.ts`, `src/pages/api/plugins/[id].ts`, page `/plugins`. Tracks (create, read, update; no delete): `src/pages/api/tracks/index.ts`, `src/pages/api/tracks/[id].ts`, pages `/tracks` and `/tracks/[id]`. Recipes (create, read, delete; no edit): create in `src/pages/recipes/new.astro`, delete in `src/pages/api/recipes/[id].ts`. Listening notes (create, read, delete): create on the track page `src/pages/tracks/[id].astro`, delete in `src/pages/api/tracks/[id]/notes/[noteId].ts`.                                                                                                                |
 | Business logic    | `selectTool` in `src/lib/recipes.ts` picks the tool for a recipe card. A favorite plugin comes first, then any matching plugin, then the native tool of the user's DAW. Test: `tests/recipe-tool-selection.test.ts`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| Context documents | [`context/foundation/prd.md`](context/foundation/prd.md), [`roadmap.md`](context/foundation/roadmap.md), [`test-plan.md`](context/foundation/test-plan.md), [`infrastructure.md`](context/foundation/infrastructure.md), and [`AGENTS.md`](AGENTS.md). Plans and reviews for each change are in `context/changes/` and `context/archive/`.                                                                                                                                                                                                                                                                                                                                                 |
+| Context documents | [`context/foundation/prd.md`](context/foundation/prd.md), [`roadmap.md`](context/foundation/roadmap.md), [`test-plan.md`](context/foundation/test-plan.md), [`infrastructure.md`](context/foundation/infrastructure.md), and [`AGENTS.md`](AGENTS.md). Each completed change has its plan in `context/archive/`, and reviews, where one was run, in its `reviews/` folder.                                                                                                                                                                                                                                                                                                                 |
 | Tests per risk    | [`test-plan.md`](context/foundation/test-plan.md) §2 lists five risks. Section §3 maps each to test files: #1 data of another user, `tests/*-rls.test.ts` and `tests/isolation-access-http.test.ts`; #2 empty or wrongly ordered tool card, `tests/recipe-tool-selection.test.ts` and `tests/recipe-card-http.test.ts`; #3 lost saved work, `tests/recipe-card-http.test.ts`, `tests/listening-notes-http.test.ts`, and `tests/recipes-http.test.ts`; #4 private routes without a session, `tests/plugins-tracks-http.test.ts` and `tests/isolation-access-http.test.ts`; #5 bad input accepted or typed text lost, `tests/recipes-http.test.ts` and `tests/listening-notes-http.test.ts`. |
 | Deployment        | Cloudflare Workers at the address above; steps in Deployment below.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| CI                | `.github/workflows/ci.yml`: the `ci` job runs lint, `astro check`, and build. The `smoke` job starts local Supabase, runs `npm test`, builds, and runs `npm run smoke` against the preview. Both run on pushes to `master` and on pull requests.                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| CI                | `.github/workflows/ci.yml`: the `ci` job runs lint, `astro check`, and build. The `smoke` job starts local Supabase, runs `npm test`, builds, and runs `npm run smoke` against the preview. Both run on pushes to `master` and on pull requests to `master`.                                                                                                                                                                                                                                                                                                                                                                                                                               |
 
 ## Deployment
 
@@ -117,7 +117,7 @@ The password is random unless you set `SMOKE_PASSWORD`. Each run leaves two `smo
 
 ### Demo account
 
-`npm run seed:demo` (`scripts/seed-demo.mjs`) signs in as the demo account and replaces its data with a fixed set: a primary DAW, 6 plugins, 3 tracks on three stages, saved progress in a starter recipe, 2 own recipes, and 5 listening notes on 3 pieces of equipment. Running it twice gives the same state. If the account does not exist, the script signs it up.
+`npm run seed:demo` (`scripts/seed-demo.mjs`) signs in as the demo account and replaces its data with a fixed set: a primary DAW, 6 plugins, 3 tracks on three stages, saved progress in two starter recipes, 2 own recipes, and 5 listening notes on 3 pieces of equipment. Running it twice gives the same state. If the account does not exist, the script signs it up.
 
 **It wipes the account's plugins, own recipes, and listening notes, and resets the tracks named in the script.** It prints the target URL and the e-mail first, and refuses a non-local URL unless you pass `--yes`.
 
